@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stopwatch</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #0F6E56;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 2rem 1rem;
+    }
+
+    .sw-card {
+      background: #ffffff;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 380px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    /* ── Display panel ── */
+    .sw-display {
+      background: #085041;
+      padding: 2rem 1.5rem 2.5rem;
+      text-align: center;
+    }
+
+    .sw-label {
+      font-size: 12px;
+      color: #5DCAA5;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .sw-label svg {
+      width: 14px;
+      height: 14px;
+      stroke: #5DCAA5;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .sw-time {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 72px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .sw-cs {
+      font-size: 44px;
+      color: #5DCAA5;
+    }
+
+    /* ── Body ── */
+    .sw-body {
+      padding: 1.5rem;
+      background: #ffffff;
+    }
+
+    /* ── Buttons ── */
+    .sw-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .sw-btn {
+      padding: 13px 0;
+      border-radius: 12px;
+      border: 1px solid #e0e0e0;
+      background: #f5f5f5;
+      color: #333;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.12s, transform 0.1s, border-color 0.12s;
+      font-family: inherit;
+    }
+
+    .sw-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .sw-btn:hover {
+      background: #ebebeb;
+    }
+
+    .sw-btn:active {
+      transform: scale(0.96);
+    }
+
+    .sw-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-start {
+      background: #1D9E75;
+      border-color: #0F6E56;
+      color: #ffffff;
+    }
+
+    .btn-start:hover {
+      background: #0F6E56;
+    }
+
+    .btn-pause {
+      background: #EF9F27;
+      border-color: #BA7517;
+      color: #ffffff;
+    }
+
+    .btn-pause:hover {
+      background: #BA7517;
+    }
+
+    /* ── Lap history ── */
+    .laps-label {
+      font-size: 12px;
+      color: #888;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .laps-header {
+      display: none;
+      grid-template-columns: 36px 1fr 1fr;
+      padding: 0 4px 6px;
+      font-size: 11px;
+      color: #aaa;
+      border-bottom: 1px solid #efefef;
+      margin-bottom: 2px;
+    }
+
+    .laps-header span:last-child {
+      text-align: right;
+    }
+
+    .laps-scroll {
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .laps-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .laps-scroll::-webkit-scrollbar-track {
+      background: #f0f0f0;
+      border-radius: 2px;
+    }
+
+    .laps-scroll::-webkit-scrollbar-thumb {
+      background: #ccc;
+      border-radius: 2px;
+    }
+
+    .lap-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 1fr;
+      padding: 9px 4px;
+      border-bottom: 1px solid #f2f2f2;
+      font-size: 13px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .lap-row:last-child {
+      border-bottom: none;
+    }
+
+    .lap-n {
+      color: #bbb;
+      font-size: 12px;
+    }
+
+    .lap-t {
+      font-family: 'Courier New', Courier, monospace;
+      color: #222;
+    }
+
+    .lap-total {
+      font-family: 'Courier New', Courier, monospace;
+      color: #888;
+      text-align: right;
+    }
+
+    .no-laps {
+      text-align: center;
+      color: #bbb;
+      font-size: 13px;
+      padding: 1.25rem 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sw-card">
+
+    <!-- Display -->
+    <div class="sw-display">
+      <div class="sw-label">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Stopwatch
+      </div>
+      <div class="sw-time" id="timeDisplay">00:00<span class="sw-cs" id="csDisplay">.00</span></div>
+    </div>
+
+    <!-- Controls & Laps -->
+    <div class="sw-body">
+
+      <div class="sw-controls">
+
+        <!-- Start / Pause / Resume -->
+        <button class="sw-btn btn-start" id="startBtn" onclick="startStop()">
+          <svg id="startIcon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="startLabel">Start</span>
+        </button>
+
+        <!-- Lap -->
+        <button class="sw-btn" id="lapBtn" onclick="recordLap()" disabled>
+          <svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          <span>Lap</span>
+        </button>
+
+        <!-- Reset -->
+        <button class="sw-btn" onclick="resetWatch()">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
+          <span>Reset</span>
+        </button>
+
+      </div>
+
+      <div class="laps-label">Lap history</div>
+      <div class="laps-header" id="lapsHeader">
+        <span>Lap</span><span>Lap time</span><span>Total</span>
+      </div>
+      <div class="laps-scroll" id="lapsScroll">
+        <div class="no-laps">No laps recorded yet</div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let running  = false;
+    let startTime = 0;
+    let elapsed  = 0;
+    let rafId    = null;
+    let laps     = [];
+    let lapStart = 0;
+
+    function fmt(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const m  = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const s  = (totalSec % 60).toString().padStart(2, '0');
+      const cs = Math.floor((ms % 1000) / 10).toString().padStart(2, '0');
+      return { main: m + ':' + s, cs };
+    }
+
+    function tick() {
+      const now = elapsed + (Date.now() - startTime);
+      const f = fmt(now);
+      document.getElementById('timeDisplay').childNodes[0].nodeValue = f.main;
+      document.getElementById('csDisplay').textContent = '.' + f.cs;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startStop() {
+      if (!running) {
+        startTime = Date.now();
+        if (!laps.length) lapStart = 0;
+        running = true;
+        rafId = requestAnimationFrame(tick);
+
+        const btn = document.getElementById('startBtn');
+        btn.className = 'sw-btn btn-pause';
+        document.getElementById('startIcon').innerHTML =
+          '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+        document.getElementById('startLabel').textContent = 'Pause';
+        document.getElementById('lapBtn').disabled = false;
+
+      } else {
+        elapsed += Date.now() - startTime;
+        running = false;
+        cancelAnimationFrame(rafId);
+
+        const btn = document.getElementById('startBtn');
+        btn.className = 'sw-btn btn-start';
+        document.getElementById('startIcon').innerHTML =
+          '<polygon points="5 3 19 12 5 21 5 3"/>';
+        document.getElementById('startLabel').textContent = 'Resume';
+        document.getElementById('lapBtn').disabled = true;
+      }
+    }
+
+    function recordLap() {
+      if (!running) return;
+      const now     = elapsed + (Date.now() - startTime);
+      const lapTime = now - lapStart;
+      lapStart = now;
+      laps.push({ n: laps.length + 1, lapTime, total: now });
+
+      document.getElementById('lapsHeader').style.display = 'grid';
+      const scroll = document.getElementById('lapsScroll');
+      scroll.innerHTML = [...laps].reverse().map(l => {
+        const f  = fmt(l.lapTime);
+        const ft = fmt(l.total);
+        return `<div class="lap-row">
+          <span class="lap-n">${l.n}</span>
+          <span class="lap-t">${f.main}.${f.cs}</span>
+          <span class="lap-total">${ft.main}.${ft.cs}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function resetWatch() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      elapsed  = 0;
+      lapStart = 0;
+      laps     = [];
+
+      document.getElementById('timeDisplay').childNodes[0].nodeValue = '00:00';
+      document.getElementById('csDisplay').textContent = '.00';
+
+      const btn = document.getElementById('startBtn');
+      btn.className = 'sw-btn btn-start';
+      document.getElementById('startIcon').innerHTML =
+        '<polygon points="5 3 19 12 5 21 5 3"/>';
+      document.getElementById('startLabel').textContent = 'Start';
+      document.getElementById('lapBtn').disabled = true;
+
+      document.getElementById('lapsHeader').style.display = 'none';
+      document.getElementById('lapsScroll').innerHTML =
+        '<div class="no-laps">No laps recorded yet</div>';
+    }
+  </script>
+
+</body>
+</html>
